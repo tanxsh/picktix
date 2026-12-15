@@ -14,8 +14,9 @@ export default function BookingLookupForm({ cancelledCode }: BookingLookupFormPr
 
   return (
     <div className="mx-auto w-full max-w-md px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Find your booking</h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className="tracked-label">My booking</p>
+      <h1 className="mt-2 font-display text-4xl tracking-tight">Find your booking</h1>
+      <p className="mt-2 text-sm text-muted">
         Enter the booking code from your confirmation.
       </p>
       {cancelledCode ? (
@@ -24,7 +25,7 @@ export default function BookingLookupForm({ cancelledCode }: BookingLookupFormPr
         </p>
       ) : null}
       <form
-        className="card mt-6 flex flex-col gap-4"
+        className="card mt-8 flex flex-col gap-4 p-6"
         onSubmit={(e) => {
           e.preventDefault();
           const trimmed = code.trim().toUpperCase();
@@ -42,7 +43,7 @@ export default function BookingLookupForm({ cancelledCode }: BookingLookupFormPr
           </label>
           <input
             id="code"
-            className="field-input mt-1 font-mono uppercase"
+            className="field-input tabular uppercase"
             value={code}
             onChange={(e) => {
               setCode(e.target.value);

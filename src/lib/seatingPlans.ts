@@ -9,13 +9,21 @@ export type SeatingPlanId = SeatingPlan;
 export interface TierPlan {
   name: SeatTierName;
   rows: number;
-  seatsPerRow: number;
+  seatsPerRow?: number;
+  rowSeats?: number[];
 }
 
 export interface SeatingPlanDefinition {
   id: SeatingPlanId;
   label: string;
   tiers: TierPlan[];
+}
+
+export function tierRowSeats(tier: TierPlan): number[] {
+  if (tier.rowSeats && tier.rowSeats.length > 0) {
+    return tier.rowSeats;
+  }
+  return Array.from({ length: tier.rows }, () => tier.seatsPerRow ?? 0);
 }
 
 export const SEATING_PLANS: Record<SeatingPlanId, SeatingPlanDefinition> = {
@@ -32,9 +40,9 @@ export const SEATING_PLANS: Record<SeatingPlanId, SeatingPlanDefinition> = {
     id: "ARENA",
     label: "Arena",
     tiers: [
-      { name: "VIP", rows: 2, seatsPerRow: 10 },
-      { name: "Premium", rows: 5, seatsPerRow: 14 },
-      { name: "Standard", rows: 10, seatsPerRow: 18 },
+      { name: "VIP", rows: 2, rowSeats: [20, 28] },
+      { name: "Premium", rows: 2, rowSeats: [36, 44] },
+      { name: "Standard", rows: 3, rowSeats: [52, 60, 68] },
     ],
   },
   CONCERT_HALL: {
@@ -85,17 +93,22 @@ export function expandSeatingPlan(id: SeatingPlanId): ExpandedSeatingPlan {
   let rowIndex = 0;
   let totalSeats = 0;
   const tiers = plan.tiers.map((tier) => {
+    const rowSeats = tierRowSeats(tier);
     const rows: PlannedRow[] = [];
-    for (let r = 0; r < tier.rows; r += 1) {
+    for (let r = 0; r < rowSeats.length; r += 1) {
       const seatNumbers: number[] = [];
-      for (let s = 1; s <= tier.seatsPerRow; s += 1) {
+      for (let s = 1; s <= rowSeats[r]; s += 1) {
         seatNumbers.push(s);
       }
       rows.push({ rowLabel: rowLabel(rowIndex), seatNumbers });
       rowIndex += 1;
-      totalSeats += tier.seatsPerRow;
+      totalSeats += rowSeats[r];
     }
-    return { name: tier.name, rows, seatCount: tier.rows * tier.seatsPerRow };
+    return {
+      name: tier.name,
+      rows,
+      seatCount: rowSeats.reduce((sum, count) => sum + count, 0),
+    };
   });
   return { id: plan.id, label: plan.label, tiers, seatCount: totalSeats };
 }

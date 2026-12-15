@@ -9,6 +9,7 @@ import { SEATING_PLANS } from "@/lib/seatingPlans";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/validateBooking";
 import { reconcileSelection } from "@/lib/seatSelection";
 import EventDate from "@/components/EventDate";
+import ProgressSteps from "@/components/ui/ProgressSteps";
 import SeatMapGrid, { seatText } from "./SeatMapGrid";
 
 export class EventNotFoundError extends Error {}
@@ -157,90 +158,119 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
 
   if (step === "checkout") {
     return (
-      <div className="mx-auto w-full max-w-3xl px-6 py-12">
-        <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
-        <p className="mt-1 text-sm text-muted">
+      <div className="mx-auto w-full max-w-4xl px-6 py-12">
+        <p className="tracked-label">Almost there</p>
+        <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">Checkout</h1>
+        <p className="mt-2 text-sm text-muted">
           {data.title} · {data.venue}
         </p>
+        <ProgressSteps
+          steps={["Seats", "Details", "Confirmed"]}
+          current={1}
+          className="mt-5"
+        />
 
         {submitError ? <p className="banner-error mt-6">{submitError}</p> : null}
 
-        <div className="card mt-6">
-          <h2 className="text-lg font-semibold tracking-tight">Order summary</h2>
-          <ul className="mt-3 flex flex-col gap-1 text-sm">
-            {selectedSeats.map((seat) => {
-              const tier = data.tiers.find((t) => t.id === seat.tierId);
-              return (
-                <li key={seat.id} className="flex justify-between">
-                  <span>
-                    Seat {seatText(seat.rowLabel, seat.number)} · {tier?.name}
-                  </span>
-                  <span className="text-muted">{formatCents(tier?.priceCents ?? 0)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 flex justify-between border-t border-edge pt-3 text-sm font-semibold">
-            <span>Total</span>
-            <span>{formatCents(totalCents)}</span>
-          </p>
-        </div>
+        <div className="mt-8 flex flex-col gap-6 lg:flex-row">
+          <div className="ticket-notch relative w-full shrink-0 overflow-visible rounded-md border border-edge bg-surface-1 p-6 lg:w-80">
+            <h2 className="font-display text-xl tracking-tight">Order summary</h2>
+            <ul className="mt-4 flex flex-col gap-1.5 text-sm">
+              {selectedSeats.map((seat) => {
+                const tier = data.tiers.find((t) => t.id === seat.tierId);
+                return (
+                  <li key={seat.id} className="flex justify-between">
+                    <span className="tabular">
+                      Seat {seatText(seat.rowLabel, seat.number)}{" "}
+                      <span className="text-muted">· {tier?.name}</span>
+                    </span>
+                    <span className="tabular text-muted">
+                      {formatCents(tier?.priceCents ?? 0)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 flex items-baseline justify-between border-t border-dashed border-edge-strong pt-4">
+              <span className="tracked-label">Total</span>
+              <span className="tabular text-2xl text-accent">
+                {formatCents(totalCents)}
+              </span>
+            </p>
+          </div>
 
-        <form
-          className="card mt-4 flex flex-col gap-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handlePay();
-          }}
-          noValidate
-        >
-          <div>
-            <label htmlFor="buyer-name" className="field-label">
-              Name
-            </label>
-            <input
-              id="buyer-name"
-              className="field-input mt-1"
-              value={buyerName}
-              onChange={(e) => setBuyerName(e.target.value)}
-              placeholder="Ava Martinez"
-            />
-            {fieldErrors.name ? <p className="field-error">{fieldErrors.name}</p> : null}
-          </div>
-          <div>
-            <label htmlFor="buyer-email" className="field-label">
-              Email
-            </label>
-            <input
-              id="buyer-email"
-              type="email"
-              className="field-input mt-1"
-              value={buyerEmail}
-              onChange={(e) => setBuyerEmail(e.target.value)}
-              placeholder="ava@example.com"
-            />
-            {fieldErrors.email ? <p className="field-error">{fieldErrors.email}</p> : null}
-          </div>
-          {fieldErrors.seatIds ? <p className="field-error">{fieldErrors.seatIds}</p> : null}
-          <div className="flex justify-end gap-3">
-            <button type="button" className="btn-secondary" onClick={() => setStep("map")}>
-              Back to seat map
-            </button>
-            <button type="submit" className="btn-primary" disabled={submitting}>
-              {submitting ? "Paying…" : "Demo payment, no real charge"}
-            </button>
-          </div>
-        </form>
+          <form
+            className="card flex-1 p-6"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handlePay();
+            }}
+            noValidate
+          >
+            <div className="flex flex-col gap-5">
+              <div>
+                <label htmlFor="buyer-name" className="field-label">
+                  Name
+                </label>
+                <input
+                  id="buyer-name"
+                  className="field-input"
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  placeholder="Ava Martinez"
+                />
+                {fieldErrors.name ? <p className="field-error">{fieldErrors.name}</p> : null}
+              </div>
+              <div>
+                <label htmlFor="buyer-email" className="field-label">
+                  Email
+                </label>
+                <input
+                  id="buyer-email"
+                  type="email"
+                  className="field-input"
+                  value={buyerEmail}
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  placeholder="ava@example.com"
+                />
+                {fieldErrors.email ? (
+                  <p className="field-error">{fieldErrors.email}</p>
+                ) : null}
+              </div>
+              {fieldErrors.seatIds ? (
+                <p className="field-error">{fieldErrors.seatIds}</p>
+              ) : null}
+              <p className="rounded-sm border border-accent/40 bg-accent-soft px-4 py-3 text-sm text-foreground">
+                Demo payment, no real charge — no card details needed.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setStep("map")}
+                >
+                  Back to seat map
+                </button>
+                <button type="submit" className="btn-primary" disabled={submitting}>
+                  {submitting ? "Paying…" : "Pay"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-12">
+    <div className="mx-auto w-full max-w-5xl px-6 py-12 pb-32 lg:pb-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{data.title}</h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="tracked-label">Choose your seats</p>
+          <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+            {data.title}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
             <EventDate iso={data.date} /> · {data.venue} · {plan.label}
           </p>
         </div>
@@ -252,13 +282,18 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
       {submitError ? <p className="banner-error mt-6">{submitError}</p> : null}
 
       <div className="mt-8 flex flex-col gap-8 lg:flex-row">
-        <div className="flex-1 overflow-x-auto rounded-2xl border border-edge bg-surface p-6">
+        <div className="flex-1 overflow-x-auto rounded-md border border-edge bg-surface-1 p-6">
           <SeatMapGrid data={data} selectedIds={selected} onToggleSeat={toggleSeat} />
         </div>
 
-        <aside className="w-full shrink-0 lg:w-72">
-          <div className="card lg:sticky lg:top-20">
-            <h2 className="text-lg font-semibold tracking-tight">Your seats</h2>
+        <aside className="hidden w-full shrink-0 lg:block lg:w-80" aria-label="Your seats">
+          <div className="relative rounded-md border border-edge bg-surface-1 p-5 lg:sticky lg:top-20">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-display text-xl tracking-tight">Your seats</h2>
+              <span className="tabular text-sm text-muted">
+                {selectedSeats.length}/{MAX_SEATS_PER_BOOKING}
+              </span>
+            </div>
             {selectedSeats.length === 0 ? (
               <p className="mt-2 text-sm text-muted">
                 No seats selected yet — pick up to {MAX_SEATS_PER_BOOKING} on the map.
@@ -269,17 +304,19 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
                   const tier = data.tiers.find((t) => t.id === seat.tierId);
                   return (
                     <li key={seat.id} className="flex items-center justify-between">
-                      <span>
+                      <span className="tabular">
                         {seatText(seat.rowLabel, seat.number)}{" "}
                         <span className="text-muted">· {tier?.name}</span>
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="text-muted">{formatCents(tier?.priceCents ?? 0)}</span>
+                        <span className="tabular text-muted">
+                          {formatCents(tier?.priceCents ?? 0)}
+                        </span>
                         <button
                           type="button"
                           onClick={() => toggleSeat(seat)}
                           aria-label={`Deselect seat ${seatText(seat.rowLabel, seat.number)}`}
-                          className="text-muted transition-colors hover:text-red-600"
+                          className="px-1 text-muted transition-colors duration-150 hover:text-danger"
                         >
                           ×
                         </button>
@@ -294,10 +331,22 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
                 Maximum {MAX_SEATS_PER_BOOKING} seats per booking.
               </p>
             ) : null}
-            <p className="mt-4 flex justify-between border-t border-edge pt-3 text-sm font-semibold">
-              <span>Total</span>
-              <span>{formatCents(totalCents)}</span>
-            </p>
+            <div className="relative mt-4 border-t border-dashed border-edge-strong">
+              <span
+                aria-hidden="true"
+                className="absolute left-[-25px] top-0 h-4 w-4 -translate-y-1/2 rounded-full border border-edge bg-background"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute right-[-25px] top-0 h-4 w-4 -translate-y-1/2 rounded-full border border-edge bg-background"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between">
+              <span className="tracked-label">Total</span>
+              <span className="tabular text-2xl text-accent">
+                {formatCents(totalCents)}
+              </span>
+            </div>
             <button
               type="button"
               className="btn-primary mt-4 w-full"
@@ -311,6 +360,33 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
             </button>
           </div>
         </aside>
+      </div>
+
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-background/90 px-4 py-3 backdrop-blur lg:hidden"
+        aria-label="Booking summary"
+      >
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+          <div>
+            <p className="tracked-label">
+              {selectedSeats.length === 0
+                ? "No seats selected"
+                : `${selectedSeats.length} seat${selectedSeats.length === 1 ? "" : "s"}`}
+            </p>
+            <p className="tabular text-lg text-accent">{formatCents(totalCents)}</p>
+          </div>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={selectedSeats.length === 0}
+            onClick={() => {
+              setSubmitError(null);
+              setStep("checkout");
+            }}
+          >
+            Continue
+          </button>
+        </div>
       </div>
     </div>
   );

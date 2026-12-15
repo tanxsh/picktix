@@ -5,6 +5,7 @@ import {
   seatLabel,
   SEATING_PLANS,
   SEAT_TIER_NAMES,
+  tierRowSeats,
   type SeatingPlanId,
 } from "./seatingPlans";
 
@@ -40,11 +41,33 @@ describe("SEATING_PLANS", () => {
     for (const plan of Object.values(SEATING_PLANS)) {
       for (const tier of plan.tiers) {
         expect(tier.rows).toBeGreaterThan(0);
-        expect(tier.seatsPerRow).toBeGreaterThan(0);
         expect(Number.isInteger(tier.rows)).toBe(true);
-        expect(Number.isInteger(tier.seatsPerRow)).toBe(true);
+        if (tier.rowSeats) {
+          expect(tier.rowSeats).toHaveLength(tier.rows);
+          for (const count of tier.rowSeats) {
+            expect(count).toBeGreaterThan(0);
+            expect(Number.isInteger(count)).toBe(true);
+          }
+        } else {
+          expect(tier.seatsPerRow).toBeGreaterThan(0);
+          expect(Number.isInteger(tier.seatsPerRow)).toBe(true);
+        }
       }
     }
+  });
+
+  it("defines the arena as seven ring rows A-G with 20 to 68 seats", () => {
+    const arena = SEATING_PLANS.ARENA;
+    expect(arena.tiers.map((tier) => tier.name)).toEqual([
+      "VIP",
+      "Premium",
+      "Standard",
+    ]);
+    expect(arena.tiers.map((tier) => tier.rowSeats)).toEqual([
+      [20, 28],
+      [36, 44],
+      [52, 60, 68],
+    ]);
   });
 });
 
@@ -70,17 +93,17 @@ describe("expandSeatingPlan", () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it.each(PLAN_IDS)("numbers seats from 1 to seatsPerRow in every row of %s", (planId) => {
+  it.each(PLAN_IDS)("numbers seats from 1 to the row's seat count in every row of %s", (planId) => {
     const plan = SEATING_PLANS[planId];
     const expanded = expandSeatingPlan(planId);
     expanded.tiers.forEach((tier, tierIndex) => {
-      const seatsPerRow = plan.tiers[tierIndex].seatsPerRow;
-      for (const row of tier.rows) {
+      const rowSeats = tierRowSeats(plan.tiers[tierIndex]);
+      tier.rows.forEach((row, rowIndex) => {
         expect(row.seatNumbers).toEqual(
-          Array.from({ length: seatsPerRow }, (_, i) => i + 1),
+          Array.from({ length: rowSeats[rowIndex] }, (_, i) => i + 1),
         );
-      }
-      expect(tier.seatCount).toBe(tier.rows.length * seatsPerRow);
+      });
+      expect(tier.seatCount).toBe(rowSeats.reduce((sum, count) => sum + count, 0));
     });
   });
 
@@ -107,5 +130,25 @@ describe("expandSeatingPlan", () => {
       "L",
     ]);
     expect(expanded.seatCount).toBe(2 * 8 + 4 * 12 + 6 * 16);
+  });
+
+  it("builds the arena plan as VIP A-B, Premium C-D, Standard E-G with 308 seats", () => {
+    const expanded = expandSeatingPlan("ARENA");
+    expect(expanded.tiers.map((tier) => tier.rows.map((row) => row.rowLabel))).toEqual([
+      ["A", "B"],
+      ["C", "D"],
+      ["E", "F", "G"],
+    ]);
+    expect(expanded.tiers.map((tier) => tier.rows.map((row) => row.seatNumbers.length))).toEqual([
+      [20, 28],
+      [36, 44],
+      [52, 60, 68],
+    ]);
+    expect(expanded.seatCount).toBe(20 + 28 + 36 + 44 + 52 + 60 + 68);
+    expect(expanded.seatCount).toBe(308);
+  });
+
+  it("keeps the concert hall at 208 seats", () => {
+    expect(expandSeatingPlan("CONCERT_HALL").seatCount).toBe(208);
   });
 });

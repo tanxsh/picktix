@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEventDateTime } from "./format";
+import { formatEventDateTime, formatEventPartsKey } from "./format";
 
 const ISO = "2027-03-03T19:30:00.000Z";
 
@@ -23,5 +23,33 @@ describe("formatEventDateTime", () => {
 
   it("returns the raw string for invalid input", () => {
     expect(formatEventDateTime("not-a-date", "UTC")).toBe("not-a-date");
+  });
+});
+
+describe("useSyncExternalStore snapshots", () => {
+  it("formatEventDateTime returns an identical primitive on repeated calls", () => {
+    const first = formatEventDateTime(ISO);
+    const second = formatEventDateTime(ISO);
+    expect(Object.is(first, second)).toBe(true);
+    expect(typeof first).toBe("string");
+  });
+
+  it("formatEventPartsKey returns an identical primitive on repeated calls", () => {
+    const first = formatEventPartsKey(ISO);
+    const second = formatEventPartsKey(ISO);
+    expect(Object.is(first, second)).toBe(true);
+    expect(typeof first).toBe("string");
+  });
+
+  it("formatEventPartsKey is stable across timezones for the same call signature", () => {
+    expect(Object.is(formatEventPartsKey(ISO, "UTC"), formatEventPartsKey(ISO, "UTC"))).toBe(
+      true,
+    );
+    expect(formatEventPartsKey(ISO, "UTC")).toMatch(/\|03\|/);
+    expect(formatEventPartsKey(ISO, "Asia/Kolkata")).toMatch(/\|04\|/);
+  });
+
+  it("formatEventPartsKey passes through invalid input without throwing", () => {
+    expect(formatEventPartsKey("not-a-date")).toBe("not-a-date|not-a-date|not-a-date|not-a-date");
   });
 });

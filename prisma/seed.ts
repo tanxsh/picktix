@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { prisma } from "../src/lib/prisma";
 import { createEventWithTiersAndSeats } from "../src/lib/eventService";
-import type { SeatTierName, SeatingPlanId } from "../src/lib/seatingPlans";
+import { expandSeatingPlan, type SeatTierName, type SeatingPlanId } from "../src/lib/seatingPlans";
 
 interface SeedEventDefinition {
   title: string;
@@ -53,13 +53,66 @@ function fakeCode(): string {
   return `PT-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
-async function seedEvent(def: SeedEventDefinition): Promise<void> {
+async function removeOutdatedLayout(def: SeedEventDefinition): Promise<boolean> {
   const existing = await prisma.event.findFirst({
     where: { title: def.title },
     select: { id: true },
   });
-  if (existing) {
+  if (!existing) return false;
+
+  const expected = expandSeatingPlan(def.seatingPlan);
+  const seatCount = await prisma.seat.count({
+    where: { tier: { eventId: existing.id } },
+  });
+  const seatRows = await prisma.seat.findMany({
+    distinct: ["rowLabel"],
+    where: { tier: { eventId: existing.id } },
+    select: { rowLabel: true },
+  });
+  const expectedRows = expected.tiers.reduce((sum, tier) => sum + tier.rows.length, 0);
+  if (seatCount === expected.seatCount && seatRows.length === expectedRows) {
+    return false;
+  }
+
+  const eventBookings = await prisma.booking.findMany({
+    where: { seats: { some: { tier: { eventId: existing.id } } } },
+    include: { seats: { select: { tier: { select: { eventId: true } } } } },
+  });
+  const demoBookingIds = eventBookings
+    .filter((booking) =>
+      booking.seats.every((seat) => seat.tier.eventId === existing.id),
+    )
+    .map((booking) => booking.id);
+  const nonDemoBookings = eventBookings.length - demoBookingIds.length;
+  if (nonDemoBookings > 0) {
+    console.log(
+      `Event "${def.title}" has an outdated layout but ${nonDemoBookings} non-demo booking(s); leaving it untouched`,
+    );
+    return true;
+  }
+
+  if (demoBookingIds.length > 0) {
+    await prisma.booking.deleteMany({ where: { id: { in: demoBookingIds } } });
+  }
+  await prisma.event.delete({ where: { id: existing.id } });
+  console.log(
+    `Removed outdated "${def.title}" (${seatCount} seats across ${seatRows.length} rows) and ${demoBookingIds.length} demo booking(s)`,
+  );
+  return true;
+}
+
+async function seedEvent(def: SeedEventDefinition): Promise<void> {
+  const recreated = await removeOutdatedLayout(def);
+  const existing = await prisma.event.findFirst({
+    where: { title: def.title },
+    select: { id: true },
+  });
+  if (existing && !recreated) {
     console.log(`Event "${def.title}" already exists, skipping`);
+    return;
+  }
+  if (existing) {
+    console.log(`Event "${def.title}" still exists after layout check, skipping`);
     return;
   }
   const event = await createEventWithTiersAndSeats({

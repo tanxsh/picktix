@@ -21,6 +21,33 @@ export function formatEventDateTime(iso: string, timeZone?: string): string {
   }).format(date);
 }
 
+export interface EventDateParts {
+  weekday: string;
+  day: string;
+  month: string;
+  time: string;
+}
+
+export function formatEventParts(iso: string, timeZone?: string): EventDateParts {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return { weekday: iso, day: iso, month: iso, time: iso };
+  }
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(date);
+  return {
+    weekday: format({ weekday: "short" }),
+    day: format({ day: "2-digit" }),
+    month: format({ month: "short" }),
+    time: format({ hour: "numeric", minute: "2-digit" }),
+  };
+}
+
+export function formatEventPartsKey(iso: string, timeZone?: string): string {
+  const parts = formatEventParts(iso, timeZone);
+  return `${parts.weekday}|${parts.day}|${parts.month}|${parts.time}`;
+}
+
 export function toDateTimeLocalValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;

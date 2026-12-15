@@ -137,8 +137,11 @@ export default function EditEventForm({ id }: EditEventFormProps) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight">Edit event</h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className="tracked-label">Backstage</p>
+      <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+        Edit event
+      </h1>
+      <p className="mt-2 text-sm text-muted">
         The seating plan cannot be changed after creation.
       </p>
 
@@ -152,14 +155,14 @@ export default function EditEventForm({ id }: EditEventFormProps) {
       ) : null}
       {unexpectedError ? <p className="banner-error mt-6">{unexpectedError}</p> : null}
 
-      <form className="card mt-6 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      <form className="card mt-8 flex flex-col gap-6 p-6 sm:p-8" onSubmit={handleSubmit} noValidate>
         <div>
           <label htmlFor="title" className="field-label">
             Title
           </label>
           <input
             id="title"
-            className="field-input mt-1"
+            className="field-input"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -172,7 +175,7 @@ export default function EditEventForm({ id }: EditEventFormProps) {
           </label>
           <input
             id="venue"
-            className="field-input mt-1"
+            className="field-input"
             value={venue}
             onChange={(e) => setVenue(e.target.value)}
           />
@@ -186,7 +189,7 @@ export default function EditEventForm({ id }: EditEventFormProps) {
           <input
             id="date"
             type="datetime-local"
-            className="field-input mt-1"
+            className="field-input"
             value={dateTimeLocal}
             onChange={(e) => setDateTimeLocal(e.target.value)}
           />
@@ -195,7 +198,7 @@ export default function EditEventForm({ id }: EditEventFormProps) {
 
         <div>
           <span className="field-label">Seating plan</span>
-          <p className="mt-1">
+          <p className="mt-2">
             <span className="pill">
               {SEATING_PLANS[seatingPlan].label} ({expandSeatingPlan(seatingPlan).seatCount}{" "}
               seats)
@@ -209,10 +212,10 @@ export default function EditEventForm({ id }: EditEventFormProps) {
           <div className="mt-2 grid gap-3 sm:grid-cols-3">
             {SEAT_TIER_NAMES.map((tierName) => (
               <div key={tierName}>
-                <label htmlFor={`price-${tierName}`} className="field-label text-xs">
+                <label htmlFor={`price-${tierName}`} className="field-label">
                   {tierName}
                 </label>
-                <div className="relative mt-1">
+                <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted">
                     $
                   </span>

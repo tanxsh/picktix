@@ -15,9 +15,14 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-20 text-center">
-      <h1 className="text-3xl font-bold tracking-tight">Something went wrong</h1>
-      <p className="mt-3 text-sm leading-6 text-muted">
+    <div className="mx-auto w-full max-w-2xl px-6 py-24 text-center">
+      <p className="tabular text-7xl text-accent" aria-hidden="true">
+        ∅
+      </p>
+      <h1 className="mt-4 font-display text-4xl tracking-tight">
+        Something went wrong
+      </h1>
+      <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-muted">
         An unexpected error occurred. Please try again — your data is safe.
         {error.digest ? (
           <span className="mt-1 block text-xs text-muted">Reference: {error.digest}</span>

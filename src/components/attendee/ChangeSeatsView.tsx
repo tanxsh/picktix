@@ -179,16 +179,19 @@ export default function ChangeSeatsView({ code }: { code: string }) {
   const delta = newTotalCents - oldTotalCents;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-12">
+    <div className="mx-auto w-full max-w-5xl px-6 py-12 pb-32 lg:pb-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Change seats</h1>
-          <p className="mt-1 text-sm text-muted">
-            Booking {booking.code} · {booking.event.title} ·{" "}
-            <EventDate iso={booking.event.date} />
+          <p className="tracked-label">Manage booking</p>
+          <h1 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
+            Change seats
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Booking <span className="tabular">{booking.code}</span> ·{" "}
+            {booking.event.title} · <EventDate iso={booking.event.date} />
           </p>
           <p className="mt-1 text-sm text-muted">
-            Your current seats: <span className="font-mono">{oldSeatLabels}</span> — click a
+            Your current seats: <span className="tabular">{oldSeatLabels}</span> — click a
             solid seat to keep/claim it, click a dashed seat to release it.
           </p>
         </div>
@@ -200,7 +203,7 @@ export default function ChangeSeatsView({ code }: { code: string }) {
       {saveError ? <p className="banner-error mt-6">{saveError}</p> : null}
 
       <div className="mt-8 flex flex-col gap-8 lg:flex-row">
-        <div className="flex-1 overflow-x-auto rounded-2xl border border-edge bg-surface p-6">
+        <div className="flex-1 overflow-x-auto rounded-md border border-edge bg-surface-1 p-6">
           <SeatMapGrid
             data={mapData}
             selectedIds={selected}
@@ -209,11 +212,16 @@ export default function ChangeSeatsView({ code }: { code: string }) {
           />
         </div>
 
-        <aside className="w-full shrink-0 lg:w-72">
-          <div className="card lg:sticky lg:top-20">
-            <h2 className="text-lg font-semibold tracking-tight">New seats</h2>
+        <aside className="hidden w-full shrink-0 lg:block lg:w-80" aria-label="New seats">
+          <div className="relative rounded-md border border-edge bg-surface-1 p-5 lg:sticky lg:top-20">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-display text-xl tracking-tight">New seats</h2>
+              <span className="tabular text-sm text-muted">
+                {selectedSeats.length}/{MAX_SEATS_PER_BOOKING}
+              </span>
+            </div>
             {selectedSeats.length === 0 ? (
-              <p className="banner-warning mt-2 text-xs">
+              <p className="banner-warning mt-3 text-xs">
                 Keep at least one seat — a booking cannot be empty. To give up
                 all seats, cancel the booking instead.
               </p>
@@ -226,19 +234,21 @@ export default function ChangeSeatsView({ code }: { code: string }) {
                   );
                   return (
                     <li key={seat.id} className="flex items-center justify-between">
-                      <span>
+                      <span className="tabular">
                         {seatText(seat.rowLabel, seat.number)}{" "}
                         <span className="text-muted">
                           · {tier?.name} · {isYours ? "yours" : "new"}
                         </span>
                       </span>
                       <span className="flex items-center gap-2">
-                        <span className="text-muted">{formatCents(tier?.priceCents ?? 0)}</span>
+                        <span className="tabular text-muted">
+                          {formatCents(tier?.priceCents ?? 0)}
+                        </span>
                         <button
                           type="button"
                           onClick={() => toggleSeat(seat)}
                           aria-label={`Deselect seat ${seatText(seat.rowLabel, seat.number)}`}
-                          className="text-muted transition-colors hover:text-red-600"
+                          className="px-1 text-muted transition-colors duration-150 hover:text-danger"
                         >
                           ×
                         </button>
@@ -253,19 +263,32 @@ export default function ChangeSeatsView({ code }: { code: string }) {
                 Maximum {MAX_SEATS_PER_BOOKING} seats per booking.
               </p>
             ) : null}
-            <div className="mt-4 flex flex-col gap-1 border-t border-edge pt-3 text-sm">
-              <p className="flex justify-between text-muted">
-                <span>Old total</span>
-                <span>{formatCents(oldTotalCents)}</span>
+            <div className="relative mt-4 border-t border-dashed border-edge-strong">
+              <span
+                aria-hidden="true"
+                className="absolute left-[-25px] top-0 h-4 w-4 -translate-y-1/2 rounded-full border border-edge bg-background"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute right-[-25px] top-0 h-4 w-4 -translate-y-1/2 rounded-full border border-edge bg-background"
+              />
+            </div>
+            <div className="mt-4 flex flex-col gap-1.5 text-sm">
+              <p className="flex items-baseline justify-between text-muted">
+                <span className="tracked-label">Old total</span>
+                <span className="tabular text-base">{formatCents(oldTotalCents)}</span>
               </p>
-              <p className="flex justify-between font-semibold">
-                <span>New total</span>
-                <span>{formatCents(newTotalCents)}</span>
+              <p className="flex items-baseline justify-between">
+                <span className="tracked-label">New total</span>
+                <span className="tabular text-2xl text-accent">
+                  {formatCents(newTotalCents)}
+                </span>
               </p>
               {delta !== 0 && selectedSeats.length > 0 ? (
                 <p className="text-xs text-muted">
-                  {delta > 0 ? "Additional" : "Refund"} on save: {formatCents(Math.abs(delta))}{" "}
-                  (demo payment, no real charge)
+                  {delta > 0 ? "Additional" : "Refund"} on save:{" "}
+                  <span className="tabular">{formatCents(Math.abs(delta))}</span> (demo
+                  payment, no real charge)
                 </p>
               ) : null}
             </div>
@@ -282,6 +305,30 @@ export default function ChangeSeatsView({ code }: { code: string }) {
             </button>
           </div>
         </aside>
+      </div>
+
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-background/90 px-4 py-3 backdrop-blur lg:hidden"
+        aria-label="New seats summary"
+      >
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+          <div>
+            <p className="tracked-label">
+              {selectedSeats.length === 0
+                ? "No seats selected"
+                : `${selectedSeats.length} seat${selectedSeats.length === 1 ? "" : "s"}`}
+            </p>
+            <p className="tabular text-lg text-accent">{formatCents(newTotalCents)}</p>
+          </div>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={selectedSeats.length === 0 || saving}
+            onClick={() => void handleSave()}
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        </div>
       </div>
     </div>
   );
