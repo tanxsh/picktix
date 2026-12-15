@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17.6
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-picktix_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-picktix_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-picktix}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-portfolio_app} -d ${POSTGRES_DB:-portfolio}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-picktix_app}:${POSTGRES_PASSWORD:-picktix_dev_password}@db:5432/${POSTGRES_DB:-picktix}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

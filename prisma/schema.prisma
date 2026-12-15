@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SeatingPlan {
+  THEATRE
+  ARENA
+  CONCERT_HALL
+}
+
+model Event {
+  id           String       @id @default(uuid())
+  title        String
+  venue        String
+  date         DateTime
+  seatingPlan  SeatingPlan
+  createdAt    DateTime     @default(now())
+  seatTiers    SeatTier[]
+
+  @@index([date])
+}
+
+model SeatTier {
+  id         String  @id @default(uuid())
+  name       String
+  priceCents Int
+  eventId    String
+  event      Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seats      Seat[]
+
+  @@unique([eventId, name])
+  @@index([eventId])
+}
+
+model Seat {
+  id        String    @id @default(uuid())
+  rowLabel  String
+  number    Int
+  tierId    String
+  tier      SeatTier  @relation(fields: [tierId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@unique([tierId, rowLabel, number])
+  @@index([bookingId])
+}
+
+model Booking {
+  id           String   @id @default(uuid())
+  code         String   @unique
+  name         String
+  email        String
+  totalCents   Int
+  paymentRef   String
+  createdAt    DateTime @default(now())
+  seats        Seat[]
+}
