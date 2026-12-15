@@ -1,16 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  handleCancelBooking,
   handleCreateBooking,
   handleGetBooking,
   handleGetEventSeats,
+  handleUpdateBooking,
 } from "./bookingRequest";
-import { createBooking, getBookingByCode, getEventSeats, normalizeBookingCode } from "./bookingStore";
+import {
+  cancelBooking,
+  createBooking,
+  getBookingByCode,
+  getEventSeats,
+  normalizeBookingCode,
+  updateBookingSeats,
+} from "./bookingStore";
 import type { BookingJson, EventSeatsJson } from "./eventApi";
 
 vi.mock("./bookingStore", () => ({
   getEventSeats: vi.fn(),
   createBooking: vi.fn(),
   getBookingByCode: vi.fn(),
+  updateBookingSeats: vi.fn(),
+  cancelBooking: vi.fn(),
   normalizeBookingCode: (code: string) => code.trim().toUpperCase(),
 }));
 
@@ -18,6 +29,8 @@ const mocked = vi.mocked({
   getEventSeats,
   createBooking,
   getBookingByCode,
+  updateBookingSeats,
+  cancelBooking,
 });
 
 const SAMPLE_SEATS: EventSeatsJson = {
@@ -42,8 +55,19 @@ const SAMPLE_BOOKING: BookingJson = {
   name: "Ava Martinez",
   email: "ava.martinez@example.com",
   totalCents: 14000,
-  event: { title: "The Annual Spring Musical", venue: "Mayer Theater", date: "2027-03-03T19:30:00.000Z" },
-  tiers: [{ name: "VIP", priceCents: 8500, seats: [{ rowLabel: "A", number: 1 }] }],
+  event: {
+    id: "event-1",
+    title: "The Annual Spring Musical",
+    venue: "Mayer Theater",
+    date: "2027-03-03T19:30:00.000Z",
+  },
+  tiers: [
+    {
+      name: "VIP",
+      priceCents: 8500,
+      seats: [{ id: "seat-1", rowLabel: "A", number: 1, inBooking: true }],
+    },
+  ],
 };
 
 function postRequest(eventId: string, body: unknown): Request {
@@ -164,6 +188,21 @@ describe("normalizeBookingCode", () => {
 });
 
 describe("handleGetBooking", () => {
+  it("passes the raw code through (the store normalizes) and returns seat ids with inBooking flags", async () => {
+    mocked.getBookingByCode.mockResolvedValue(SAMPLE_BOOKING);
+    const response = await handleGetBooking("pt-abcd1234");
+    expect(response.status).toBe(200);
+    expect(mocked.getBookingByCode).toHaveBeenCalledWith("pt-abcd1234");
+    const data = (await response.json()) as BookingJson;
+    expect(data.tiers[0].seats[0]).toEqual({
+      id: "seat-1",
+      rowLabel: "A",
+      number: 1,
+      inBooking: true,
+    });
+    expect(data.event.id).toBe("event-1");
+  });
+
   it("returns 200 with the booking", async () => {
     mocked.getBookingByCode.mockResolvedValue(SAMPLE_BOOKING);
     const response = await handleGetBooking("PT-ABCD1234");
@@ -181,6 +220,107 @@ describe("handleGetBooking", () => {
   it("returns 500 when the store fails", async () => {
     mocked.getBookingByCode.mockRejectedValue(new Error("database down"));
     const response = await handleGetBooking("PT-ABCD1234");
+    expect(response.status).toBe(500);
+  });
+});
+
+function patchRequest(code: string, body: unknown): Request {
+  return new Request(`http://localhost/api/bookings/${code}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+describe("handleUpdateBooking", () => {
+  it("updates seats and returns 200 with the updated booking", async () => {
+    mocked.updateBookingSeats.mockResolvedValue({ status: "updated", booking: SAMPLE_BOOKING });
+    const response = await handleUpdateBooking(
+      patchRequest("PT-ABCD1234", { seatIds: ["seat-9", "seat-10"] }),
+      "PT-ABCD1234",
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(SAMPLE_BOOKING);
+    expect(mocked.updateBookingSeats).toHaveBeenCalledWith("PT-ABCD1234", [
+      "seat-9",
+      "seat-10",
+    ]);
+    expect(logSpy).toHaveBeenCalledWith("PATCH /api/bookings/PT-ABCD1234 200");
+  });
+
+  it("returns 400 with field errors and never calls the store write", async () => {
+    for (const body of [{}, { seatIds: [] }, { seatIds: ["s1", "s1"] }, "{bad"]) {
+      const response = await handleUpdateBooking(patchRequest("PT-ABCD1234", body), "PT-ABCD1234");
+      expect(response.status).toBe(400);
+      expect(mocked.updateBookingSeats).not.toHaveBeenCalled();
+    }
+  });
+
+  it("returns 404 for an unknown code", async () => {
+    mocked.updateBookingSeats.mockResolvedValue({ status: "not-found" });
+    const response = await handleUpdateBooking(
+      patchRequest("PT-UNKNOWN", { seatIds: ["seat-1"] }),
+      "PT-UNKNOWN",
+    );
+    expect(response.status).toBe(404);
+    expect(logSpy).toHaveBeenCalledWith("PATCH /api/bookings/PT-UNKNOWN 404");
+  });
+
+  it("returns 400 when a seat belongs to another event", async () => {
+    mocked.updateBookingSeats.mockResolvedValue({ status: "seats-invalid" });
+    const response = await handleUpdateBooking(
+      patchRequest("PT-ABCD1234", { seatIds: ["other-event-seat"] }),
+      "PT-ABCD1234",
+    );
+    expect(response.status).toBe(400);
+    const data = (await response.json()) as { errors: Record<string, string> };
+    expect(data.errors.seatIds).toContain("belong");
+  });
+
+  it("returns 409 with taken seat ids on a race", async () => {
+    mocked.updateBookingSeats.mockResolvedValue({
+      status: "seats-taken",
+      takenSeatIds: ["seat-9"],
+    });
+    const response = await handleUpdateBooking(
+      patchRequest("PT-ABCD1234", { seatIds: ["seat-9"] }),
+      "PT-ABCD1234",
+    );
+    expect(response.status).toBe(409);
+    const data = (await response.json()) as { error: string; takenSeatIds: string[] };
+    expect(data.error).toBe("Some seats were just taken");
+    expect(data.takenSeatIds).toEqual(["seat-9"]);
+  });
+
+  it("returns 500 when the store fails", async () => {
+    mocked.updateBookingSeats.mockRejectedValue(new Error("database down"));
+    const response = await handleUpdateBooking(
+      patchRequest("PT-ABCD1234", { seatIds: ["seat-1"] }),
+      "PT-ABCD1234",
+    );
+    expect(response.status).toBe(500);
+  });
+});
+
+describe("handleCancelBooking", () => {
+  it("cancels and returns 200", async () => {
+    mocked.cancelBooking.mockResolvedValue({ status: "cancelled" });
+    const response = await handleCancelBooking("PT-ABCD1234");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, code: "PT-ABCD1234" });
+    expect(logSpy).toHaveBeenCalledWith("DELETE /api/bookings/PT-ABCD1234 200");
+  });
+
+  it("returns 404 for an unknown code", async () => {
+    mocked.cancelBooking.mockResolvedValue({ status: "not-found" });
+    const response = await handleCancelBooking("PT-UNKNOWN");
+    expect(response.status).toBe(404);
+    expect(logSpy).toHaveBeenCalledWith("DELETE /api/bookings/PT-UNKNOWN 404");
+  });
+
+  it("returns 500 when the store fails", async () => {
+    mocked.cancelBooking.mockRejectedValue(new Error("database down"));
+    const response = await handleCancelBooking("PT-ABCD1234");
     expect(response.status).toBe(500);
   });
 });

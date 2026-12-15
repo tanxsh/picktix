@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import ConfirmDialog from "@/components/organizer/ConfirmDialog";
 import { formatCents, formatEventDate } from "@/lib/format";
 import type { BookingJson } from "@/lib/eventApi";
 
 export default function BookingConfirmation({ code }: { code: string }) {
+  const router = useRouter();
   const [booking, setBooking] = useState<BookingJson | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,13 +43,46 @@ export default function BookingConfirmation({ code }: { code: string }) {
     };
   }, [code]);
 
+  async function handleCancel() {
+    if (!booking) return;
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const response = await fetch(`/api/bookings/${encodeURIComponent(booking.code)}`, {
+        method: "DELETE",
+      });
+      if (response.ok) {
+        router.push(`/booking?cancelled=${encodeURIComponent(booking.code)}`);
+        return;
+      }
+      if (response.status === 404) {
+        setCancelError("This booking no longer exists.");
+      } else {
+        setCancelError("Could not cancel this booking. Please try again.");
+      }
+    } catch {
+      setCancelError("Could not reach the server. Please try again.");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   if (notFound) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-6 py-12">
-        <p className="banner-warning">No booking found for code {code}.</p>
-        <Link href="/booking" className="btn-secondary mt-6">
-          Try another code
-        </Link>
+      <div className="mx-auto w-full max-w-2xl px-6 py-12 text-center">
+        <h1 className="text-3xl font-bold tracking-tight">Booking not found</h1>
+        <p className="mt-3 text-sm text-muted">
+          No booking exists for code {code}. Check the code and try again, or
+          start a new booking from the events list.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Link href="/booking" className="btn-secondary">
+            Look up a booking
+          </Link>
+          <Link href="/events" className="btn-primary">
+            Browse events
+          </Link>
+        </div>
       </div>
     );
   }
@@ -106,14 +145,37 @@ export default function BookingConfirmation({ code }: { code: string }) {
         </p>
       </div>
 
-      <div className="mt-6 flex justify-center gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link href={`/booking/${booking.code}/change`} className="btn-secondary">
+          Change seats
+        </Link>
+        <button type="button" className="btn-secondary" onClick={() => {
+          setCancelError(null);
+          setConfirmOpen(true);
+        }}>
+          Cancel booking
+        </button>
         <Link href="/events" className="btn-secondary">
           Browse more events
         </Link>
-        <Link href="/booking" className="btn-secondary">
-          Look up another booking
-        </Link>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Cancel booking"
+        message={
+          booking
+            ? `Cancel booking ${booking.code}? Its seats (${booking.tiers
+                .flatMap((tier) => tier.seats.map((seat) => `${seat.rowLabel}${seat.number}`))
+                .join(", ")}) will be released and can be booked by anyone.`
+            : ""
+        }
+        error={cancelError}
+        confirmLabel="Cancel booking"
+        busy={cancelling}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void handleCancel()}
+      />
     </div>
   );
 }

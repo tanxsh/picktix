@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseBookingInput, MAX_SEATS_PER_BOOKING } from "./validateBooking";
+import {
+  parseBookingInput,
+  parseBookingSeatsInput,
+  MAX_SEATS_PER_BOOKING,
+} from "./validateBooking";
 
 const VALID_BODY = {
   name: "Ava Martinez",
@@ -86,5 +90,30 @@ describe("parseBookingInput", () => {
     const result = parseBookingInput({ ...VALID_BODY, seatIds: ["s1", 42] });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors.seatIds).toBe("seatIds must be an array of seat ids");
+  });
+});
+
+describe("parseBookingSeatsInput", () => {
+  it("accepts a valid seat list", () => {
+    const result = parseBookingSeatsInput({ seatIds: ["s1", "s2"] });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data.seatIds).toEqual(["s1", "s2"]);
+  });
+
+  it("rejects missing, empty, oversized, duplicate, or non-string seat lists", () => {
+    for (const body of [
+      {},
+      { seatIds: [] },
+      { seatIds: Array.from({ length: MAX_SEATS_PER_BOOKING + 1 }, (_, i) => `s${i}`) },
+      { seatIds: ["s1", "s1"] },
+      { seatIds: ["s1", 42] },
+    ]) {
+      const result = parseBookingSeatsInput(body);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.errors.seatIds).toBeDefined();
+    }
+    const nonObject = parseBookingSeatsInput("nope");
+    expect(nonObject.ok).toBe(false);
+    if (!nonObject.ok) expect(nonObject.errors.body).toBeDefined();
   });
 });

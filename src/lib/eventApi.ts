@@ -50,6 +50,7 @@ export interface BookingJson {
   email: string;
   totalCents: number;
   event: {
+    id: string;
     title: string;
     venue: string;
     date: string;
@@ -57,7 +58,7 @@ export interface BookingJson {
   tiers: {
     name: string;
     priceCents: number;
-    seats: { rowLabel: string; number: number }[];
+    seats: { id: string; rowLabel: string; number: number; inBooking: boolean }[];
   }[];
 }
 

@@ -1,9 +1,14 @@
 import {
+  cancelBooking,
   createBooking,
   getBookingByCode,
   getEventSeats,
+  updateBookingSeats,
 } from "./bookingStore";
-import { parseBookingInput } from "./validateBooking";
+import {
+  parseBookingInput,
+  parseBookingSeatsInput,
+} from "./validateBooking";
 import type { FieldErrors } from "./validateEvent";
 
 function log(method: string, path: string, status: number): void {
@@ -90,4 +95,57 @@ export async function handleGetBooking(code: string): Promise<Response> {
   } catch (cause) {
     return serverError("GET", path, cause);
   }
+}
+
+export async function handleUpdateBooking(request: Request, code: string): Promise<Response> {
+  const path = `/api/bookings/${code}`;
+  const parsedBody = await readJsonBody(request);
+  const parsed = parsedBody.ok
+    ? parseBookingSeatsInput(parsedBody.body)
+    : { ok: false as const, errors: parsedBody.errors };
+  if (!parsed.ok) {
+    return json({ error: "Validation failed", errors: parsed.errors }, 400, "PATCH", path);
+  }
+  try {
+    const result = await updateBookingSeats(code, parsed.data.seatIds);
+    if (result.status === "updated") {
+      return json(result.booking, 200, "PATCH", path);
+    }
+    if (result.status === "not-found") {
+      return json({ error: "Booking not found" }, 404, "PATCH", path);
+    }
+    if (result.status === "seats-invalid") {
+      return json(
+        { error: "Validation failed", errors: { seatIds: "Every seat must belong to this booking's event" } },
+        400,
+        "PATCH",
+        path,
+      );
+    }
+    return json(
+      { error: "Some seats were just taken", takenSeatIds: result.takenSeatIds },
+      409,
+      "PATCH",
+      path,
+    );
+  } catch (cause) {
+    return serverError("PATCH", path, cause);
+  }
+}
+
+export async function handleCancelBooking(code: string): Promise<Response> {
+  const path = `/api/bookings/${code}`;
+  try {
+    const result = await cancelBooking(code);
+    if (result.status === "not-found") {
+      return json({ error: "Booking not found" }, 404, "DELETE", path);
+    }
+    return json({ ok: true, code: normalizeCodeForResponse(code) }, 200, "DELETE", path);
+  } catch (cause) {
+    return serverError("DELETE", path, cause);
+  }
+}
+
+function normalizeCodeForResponse(code: string): string {
+  return code.trim().toUpperCase();
 }

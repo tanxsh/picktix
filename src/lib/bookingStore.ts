@@ -35,17 +35,17 @@ function toBookingJson(booking: {
   name: string;
   email: string;
   totalCents: number;
-  event: { title: string; venue: string; date: Date };
-  seats: { rowLabel: string; number: number; tier: { name: string; priceCents: number } }[];
+  event: { id: string; title: string; venue: string; date: Date };
+  seats: { id: string; rowLabel: string; number: number; tier: { name: string; priceCents: number } }[];
 }): BookingJson {
-  const tiersByName = new Map<string, { name: string; priceCents: number; seats: { rowLabel: string; number: number }[] }>();
+  const tiersByName = new Map<string, { name: string; priceCents: number; seats: { id: string; rowLabel: string; number: number; inBooking: boolean }[] }>();
   for (const seat of sortTiers(booking.seats.map((s) => ({ ...s, name: s.tier.name, priceCents: s.tier.priceCents })))) {
     let tier = tiersByName.get(seat.tier.name);
     if (!tier) {
       tier = { name: seat.tier.name, priceCents: seat.tier.priceCents, seats: [] };
       tiersByName.set(seat.tier.name, tier);
     }
-    tier.seats.push({ rowLabel: seat.rowLabel, number: seat.number });
+    tier.seats.push({ id: seat.id, rowLabel: seat.rowLabel, number: seat.number, inBooking: true });
   }
   return {
     code: booking.code,
@@ -53,6 +53,7 @@ function toBookingJson(booking: {
     email: booking.email,
     totalCents: booking.totalCents,
     event: {
+      id: booking.event.id,
       title: booking.event.title,
       venue: booking.event.venue,
       date: booking.event.date.toISOString(),
@@ -162,11 +163,13 @@ export async function createBooking(
           email: booking.email,
           totalCents: booking.totalCents,
           event: {
+            id: event.id,
             title: event.title,
             venue: event.venue,
             date: event.date,
           },
           seats: seats.map((seat) => ({
+            id: seat.id,
             rowLabel: seat.rowLabel,
             number: seat.number,
             tier: { name: seat.tier.name, priceCents: seat.tier.priceCents },
@@ -193,7 +196,7 @@ export async function getBookingByCode(code: string): Promise<BookingJson | null
         include: {
           tier: {
             include: {
-              event: { select: { title: true, venue: true, date: true } },
+              event: { select: { id: true, title: true, venue: true, date: true } },
             },
           },
         },
@@ -208,9 +211,99 @@ export async function getBookingByCode(code: string): Promise<BookingJson | null
     totalCents: booking.totalCents,
     event: booking.seats[0].tier.event,
     seats: booking.seats.map((seat) => ({
+      id: seat.id,
       rowLabel: seat.rowLabel,
       number: seat.number,
       tier: { name: seat.tier.name, priceCents: seat.tier.priceCents },
     })),
   });
+}
+
+export type UpdateBookingResult =
+  | { status: "updated"; booking: BookingJson }
+  | { status: "not-found" }
+  | { status: "seats-invalid" }
+  | { status: "seats-taken"; takenSeatIds: string[] };
+
+export async function updateBookingSeats(
+  code: string,
+  seatIds: string[],
+): Promise<UpdateBookingResult> {
+  const booking = await prisma.booking.findUnique({
+    where: { code: normalizeBookingCode(code) },
+    select: {
+      id: true,
+      seats: { select: { id: true, tier: { select: { eventId: true } } } },
+    },
+  });
+  if (!booking || booking.seats.length === 0) return { status: "not-found" };
+  const eventId = booking.seats[0].tier.eventId;
+
+  const seats = await prisma.seat.findMany({
+    where: { id: { in: seatIds }, tier: { eventId } },
+    include: { tier: { select: { name: true, priceCents: true } } },
+  });
+  if (seats.length !== seatIds.length) {
+    return { status: "seats-invalid" };
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.seat.updateMany({
+        where: { bookingId: booking.id, id: { notIn: seatIds } },
+        data: { bookingId: null },
+      });
+      const claimed = await tx.seat.updateMany({
+        where: {
+          id: { in: seatIds },
+          OR: [{ bookingId: null }, { bookingId: booking.id }],
+        },
+        data: { bookingId: booking.id },
+      });
+      if (claimed.count !== seatIds.length) {
+        throw new SeatsTakenError();
+      }
+      const claimedSeats = await tx.seat.findMany({
+        where: { bookingId: booking.id },
+        include: { tier: { select: { priceCents: true } } },
+      });
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          totalCents: claimedSeats.reduce((sum, seat) => sum + seat.tier.priceCents, 0),
+        },
+      });
+    });
+  } catch (cause) {
+    if (!(cause instanceof SeatsTakenError)) throw cause;
+    const taken = await prisma.seat.findMany({
+      where: {
+        id: { in: seatIds },
+        AND: [{ bookingId: { not: null } }, { bookingId: { not: booking.id } }],
+      },
+      select: { id: true },
+    });
+    return { status: "seats-taken", takenSeatIds: taken.map((seat) => seat.id) };
+  }
+  const updated = await getBookingByCode(code);
+  if (!updated) return { status: "not-found" };
+  return { status: "updated", booking: updated };
+}
+
+export type CancelBookingResult = { status: "cancelled" } | { status: "not-found" };
+
+export async function cancelBooking(code: string): Promise<CancelBookingResult> {
+  const booking = await prisma.booking.findUnique({
+    where: { code: normalizeBookingCode(code) },
+    select: { id: true },
+  });
+  if (!booking) return { status: "not-found" };
+  await prisma.$transaction(async (tx) => {
+    await tx.seat.updateMany({
+      where: { bookingId: booking.id },
+      data: { bookingId: null },
+    });
+    await tx.booking.delete({ where: { id: booking.id } });
+  });
+  return { status: "cancelled" };
 }

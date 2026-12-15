@@ -69,3 +69,16 @@ export function parseBookingInput(body: unknown): ParseResult<BookingInputData> 
   }
   return { ok: true, data: { name, email, seatIds } };
 }
+
+export function parseBookingSeatsInput(body: unknown): ParseResult<Pick<BookingInputData, "seatIds">> {
+  const errors: FieldErrors = {};
+  if (typeof body !== "object" || body === null) {
+    return { ok: false, errors: { body: "Request body must be a JSON object" } };
+  }
+  const record = body as Record<string, unknown>;
+  const seatIds = parseSeatIds(record.seatIds, errors);
+  if (seatIds === null) {
+    return { ok: false, errors };
+  }
+  return { ok: true, data: { seatIds } };
+}

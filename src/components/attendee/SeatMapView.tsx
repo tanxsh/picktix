@@ -8,32 +8,11 @@ import type { EventSeatsJson, SeatJson } from "@/lib/eventApi";
 import { SEATING_PLANS } from "@/lib/seatingPlans";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/validateBooking";
 import { reconcileSelection } from "@/lib/seatSelection";
+import SeatMapGrid, { seatText } from "./SeatMapGrid";
 
-const TIER_COLOURS: Record<string, string> = {
-  VIP: "bg-amber-400 hover:bg-amber-500",
-  Premium: "bg-violet-400 hover:bg-violet-500",
-  Standard: "bg-sky-400 hover:bg-sky-500",
-};
+export class EventNotFoundError extends Error {}
 
-const TIER_SWATCH: Record<string, string> = {
-  VIP: "bg-amber-400",
-  Premium: "bg-violet-400",
-  Standard: "bg-sky-400",
-};
-
-function seatColour(tierName: string): string {
-  return TIER_COLOURS[tierName] ?? TIER_COLOURS.Standard;
-}
-
-function swatchColour(tierName: string): string {
-  return TIER_SWATCH[tierName] ?? TIER_SWATCH.Standard;
-}
-
-function seatText(rowLabel: string, number: number): string {
-  return `${rowLabel}${number}`;
-}
-
-async function fetchSeatsJson(eventId: string): Promise<EventSeatsJson> {
+export async function fetchSeatsJson(eventId: string): Promise<EventSeatsJson> {
   const response = await fetch(`/api/events/${eventId}/seats`, { cache: "no-store" });
   if (response.status === 404) {
     throw new EventNotFoundError();
@@ -43,8 +22,6 @@ async function fetchSeatsJson(eventId: string): Promise<EventSeatsJson> {
   }
   return (await response.json()) as EventSeatsJson;
 }
-
-class EventNotFoundError extends Error {}
 
 export default function SeatMapView({ eventId }: { eventId: string }) {
   const router = useRouter();
@@ -81,22 +58,6 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
       cancelled = true;
     };
   }, [eventId]);
-
-  const rows = useMemo(() => {
-    if (!data) return [];
-    const byRow = new Map<string, SeatJson[]>();
-    for (const seat of data.seats) {
-      const row = byRow.get(seat.rowLabel) ?? [];
-      row.push(seat);
-      byRow.set(seat.rowLabel, row);
-    }
-    return [...byRow.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([rowLabel, seats]) => ({
-        rowLabel,
-        seats: [...seats].sort((a, b) => a.number - b.number),
-      }));
-  }, [data]);
 
   const selectedSeats = useMemo(() => {
     if (!data) return [];
@@ -191,68 +152,7 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
     );
   }
 
-  const tiers = data.tiers;
   const plan = SEATING_PLANS[data.seatingPlan];
-  const isArena = data.seatingPlan === "ARENA";
-  const isConcertHall = data.seatingPlan === "CONCERT_HALL";
-  const midpoint = Math.ceil(rows.length / 2);
-  const rowsAbove = isArena ? rows.slice(0, midpoint) : rows;
-  const rowsBelow = isArena ? rows.slice(midpoint) : [];
-
-  function renderRows(rowList: typeof rows) {
-    return (
-      <div className="flex flex-col items-center gap-1.5">
-        {rowList.map((row) => {
-          const center = (row.seats.length - 1) / 2;
-          return (
-            <div key={row.rowLabel} className="flex items-center gap-1.5">
-              <span className="w-5 text-right text-[11px] font-medium text-muted">
-                {row.rowLabel}
-              </span>
-              {row.seats.map((seat, index) => {
-                const isSelected = selected.includes(seat.id);
-                const curveOffset = isConcertHall
-                  ? Math.pow(Math.abs(index - center), 1.6) * -0.7
-                  : 0;
-                const colour = seatColour(tiers.find((t) => t.id === seat.tierId)?.name ?? "");
-                return (
-                  <button
-                    key={seat.id}
-                    type="button"
-                    onClick={() => toggleSeat(seat)}
-                    disabled={seat.taken}
-                    aria-label={`Seat ${seatText(seat.rowLabel, seat.number)}`}
-                    aria-pressed={isSelected}
-                    style={curveOffset !== 0 ? { transform: `translateY(${curveOffset}px)` } : undefined}
-                    className={`flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-semibold transition-colors sm:h-7 sm:w-7 ${
-                      seat.taken
-                        ? "cursor-not-allowed bg-zinc-300 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-500"
-                        : isSelected
-                          ? "bg-accent text-accent-contrast ring-2 ring-accent-strong ring-offset-1"
-                          : `${colour} text-white/90`
-                    }`}
-                  >
-                    {seat.number}
-                  </button>
-                );
-              })}
-              <span className="w-5 text-[11px] font-medium text-muted">{row.rowLabel}</span>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  function renderStage(widthClass: string) {
-    return (
-      <div className={`flex items-center justify-center ${widthClass}`}>
-        <div className="rounded-full bg-foreground/85 px-10 py-1.5 text-center text-[11px] font-semibold tracking-[0.3em] text-background">
-          STAGE
-        </div>
-      </div>
-    );
-  }
 
   if (step === "checkout") {
     return (
@@ -352,14 +252,7 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
 
       <div className="mt-8 flex flex-col gap-8 lg:flex-row">
         <div className="flex-1 overflow-x-auto rounded-2xl border border-edge bg-surface p-6">
-          <div className="flex min-w-fit flex-col items-center gap-6">
-            {renderStage("w-full")}
-            <div className="flex flex-col items-center gap-1.5">
-              {renderRows(rowsAbove)}
-            </div>
-            {isArena ? renderStage("w-2/5") : null}
-            {rowsBelow.length > 0 ? <div className="flex flex-col items-center gap-1.5">{renderRows(rowsBelow)}</div> : null}
-          </div>
+          <SeatMapGrid data={data} selectedIds={selected} onToggleSeat={toggleSeat} />
         </div>
 
         <aside className="w-full shrink-0 lg:w-72">
@@ -415,26 +308,6 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
             >
               Continue
             </button>
-            <div className="mt-5 border-t border-edge pt-4">
-              <p className="text-xs font-medium text-muted">Legend</p>
-              <ul className="mt-2 flex flex-col gap-1.5 text-xs">
-                {data.tiers.map((tier) => (
-                  <li key={tier.id} className="flex items-center justify-between">
-                    <span className="flex items-center gap-2">
-                      <span className={`h-3 w-4 rounded ${swatchColour(tier.name)}`} />
-                      {tier.name}
-                    </span>
-                    <span className="text-muted">{formatCents(tier.priceCents)}</span>
-                  </li>
-                ))}
-                <li className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <span className="h-3 w-4 rounded bg-zinc-300 dark:bg-zinc-700" />
-                    Taken
-                  </span>
-                </li>
-              </ul>
-            </div>
           </div>
         </aside>
       </div>
