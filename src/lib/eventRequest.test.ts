@@ -130,6 +130,27 @@ describe("handleGetEvent", () => {
     expect(await response.json()).toEqual(SAMPLE_EVENT_JSON);
   });
 
+  it("rejects moving the date into the past but allows other edits to a past event", async () => {
+    mocked.getEventById.mockResolvedValue({ ...SAMPLE_EVENT, date: new Date("2020-01-01T19:00:00.000Z") });
+    mocked.updateEvent.mockResolvedValue(SAMPLE_EVENT);
+    const send = (date: string) =>
+      handleUpdateEvent(
+        new Request("http://localhost/api/events/event-1", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            title: "T",
+            venue: "V",
+            date,
+            tierPricesCents: { VIP: 1, Premium: 2, Standard: 3 },
+          }),
+        }),
+        "event-1",
+      );
+    expect((await send("2021-01-01T19:00:00.000Z")).status).toBe(400);
+    expect((await send("2020-01-01T19:00:00.000Z")).status).toBe(200);
+  });
+
   it("returns 404 for an unknown id", async () => {
     mocked.getEventById.mockResolvedValue(null);
     const response = await handleGetEvent("missing");
@@ -139,6 +160,7 @@ describe("handleGetEvent", () => {
 
 describe("handleUpdateEvent", () => {
   it("updates and returns 200", async () => {
+    mocked.getEventById.mockResolvedValue(SAMPLE_EVENT);
     mocked.updateEvent.mockResolvedValue(SAMPLE_EVENT);
     const response = await handleUpdateEvent(
       new Request("http://localhost/api/events/event-1", {
@@ -171,7 +193,7 @@ describe("handleUpdateEvent", () => {
   });
 
   it("returns 404 for an unknown id", async () => {
-    mocked.updateEvent.mockResolvedValue(null);
+    mocked.getEventById.mockResolvedValue(null);
     const response = await handleUpdateEvent(
       new Request("http://localhost/api/events/missing", {
         method: "PATCH",

@@ -87,6 +87,19 @@ export async function handleUpdateEvent(request: Request, id: string): Promise<R
     return json({ error: "Validation failed", errors: parsed.errors }, 400, "PATCH", path);
   }
   try {
+    const current = await getEventById(id);
+    if (!current) {
+      return notFound("PATCH", path);
+    }
+    const dateChanged = parsed.data.date.getTime() !== current.date.getTime();
+    if (dateChanged && parsed.data.date.getTime() <= Date.now()) {
+      return json(
+        { error: "Validation failed", errors: { date: "Event date must be in the future" } },
+        400,
+        "PATCH",
+        path,
+      );
+    }
     const event = await updateEvent(id, parsed.data);
     if (!event) {
       return notFound("PATCH", path);
