@@ -109,8 +109,11 @@ export default function BookingConfirmation({
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-12">
+      <h1 className="text-3xl font-bold tracking-tight">Your booking</h1>
       {showConfirmed ? (
-        <p className="banner-success">Booking confirmed — this was a demo payment, no real charge.</p>
+        <p className="banner-success mt-4">
+          Booking confirmed — this was a demo payment, no real charge.
+        </p>
       ) : null}
 
       <div className="card mt-6 text-center">

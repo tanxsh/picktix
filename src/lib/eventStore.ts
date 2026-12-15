@@ -89,6 +89,12 @@ export async function listEvents(): Promise<EventStats[]> {
   );
 }
 
+export async function listUpcomingEvents(limit: number): Promise<EventStats[]> {
+  const events = await listEvents();
+  const now = Date.now();
+  return events.filter((event) => event.date.getTime() > now).slice(0, limit);
+}
+
 export async function getEventById(id: string): Promise<EventStats | null> {
   const event = await prisma.event.findUnique({
     where: { id },

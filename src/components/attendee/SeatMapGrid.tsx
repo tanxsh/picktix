@@ -111,7 +111,7 @@ export default function SeatMapGrid({
                     }
                     className={`flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-semibold transition-colors sm:h-7 sm:w-7 ${style}`}
                   >
-                    {seat.number}
+                    {seat.taken && !isYours ? "×" : seat.number}
                   </button>
                 );
               })}
@@ -152,12 +152,24 @@ export default function SeatMapGrid({
           ))}
           {yours.size > 0 ? (
             <li className="flex items-center gap-2">
+              <span className="h-3 w-4 rounded border-2 border-accent bg-accent" />
+              Yours (kept)
+            </li>
+          ) : null}
+          <li className="flex items-center gap-2">
+            <span className="h-3 w-4 rounded border-2 border-accent bg-surface" />
+            Selected
+          </li>
+          {yours.size > 0 ? (
+            <li className="flex items-center gap-2">
               <span className="h-3 w-4 rounded border border-dashed border-accent bg-accent-soft" />
               Yours (releasing)
             </li>
           ) : null}
           <li className="flex items-center gap-2">
-            <span className="h-3 w-4 rounded bg-zinc-300 dark:bg-zinc-700" />
+            <span className="flex h-3 w-4 items-center justify-center rounded bg-zinc-300 text-[8px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-400">
+              ×
+            </span>
             Taken
           </li>
         </ul>
