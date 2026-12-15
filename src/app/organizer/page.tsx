@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/organizer/ConfirmDialog";
 import { formatCents, formatEventDate } from "@/lib/format";
 import type { EventJson } from "@/lib/eventApi";
+import { SEATING_PLANS } from "@/lib/seatingPlans";
 
 export default function OrganizerPage() {
   const [events, setEvents] = useState<EventJson[] | null>(null);
@@ -90,7 +91,7 @@ export default function OrganizerPage() {
                   {formatEventDate(event.date)} · {event.venue}
                 </p>
                 <p className="mt-2 text-sm">
-                  <span className="pill">{event.seatingPlan}</span>{" "}
+                  <span className="pill">{SEATING_PLANS[event.seatingPlan].label}</span>{" "}
                   <span className="text-muted">
                     {event.seatsSold} / {event.totalSeats} seats sold
                   </span>

@@ -14,17 +14,14 @@ export default function Home() {
           from preset seating plans and set their own tier prices.
         </p>
         <div className="mt-12 grid gap-6 sm:grid-cols-2">
-          <article className="card">
+          <Link href="/events" className="card" aria-label="Browse upcoming events">
             <h2 className="text-xl font-semibold tracking-tight">For attendees</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
               Browse upcoming events, choose your seat from the map, and get a
-              booking code. Booking and seat selection arrive in an upcoming
-              step.
+              booking code instantly.
             </p>
-            <p className="mt-4">
-              <span className="pill">Coming soon</span>
-            </p>
-          </article>
+            <p className="mt-4 font-medium text-accent">Browse events →</p>
+          </Link>
           <Link
             href="/organizer"
             className="card"

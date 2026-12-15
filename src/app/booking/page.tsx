@@ -1,0 +1,52 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+export default function BookingLookupPage() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <div className="mx-auto w-full max-w-md px-6 py-12">
+      <h1 className="text-3xl font-bold tracking-tight">Find your booking</h1>
+      <p className="mt-1 text-sm text-muted">
+        Enter the booking code from your confirmation.
+      </p>
+      <form
+        className="card mt-6 flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const trimmed = code.trim().toUpperCase();
+          if (trimmed.length === 0) {
+            setError("Enter a booking code");
+            return;
+          }
+          router.push(`/booking/${encodeURIComponent(trimmed)}`);
+        }}
+        noValidate
+      >
+        <div>
+          <label htmlFor="code" className="field-label">
+            Booking code
+          </label>
+          <input
+            id="code"
+            className="field-input mt-1 font-mono uppercase"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setError(null);
+            }}
+            placeholder="PT-ABCD1234"
+          />
+          {error ? <p className="field-error">{error}</p> : null}
+        </div>
+        <button type="submit" className="btn-primary">
+          Look up booking
+        </button>
+      </form>
+    </div>
+  );
+}

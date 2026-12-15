@@ -1,6 +1,11 @@
-import { SEAT_TIER_NAMES, type SeatTierName, type SeatingPlanId } from "./seatingPlans";
+import { SEAT_TIER_NAMES, SEATING_PLANS, type SeatTierName, type SeatingPlanId } from "./seatingPlans";
 
 export const MAX_PRICE_CENTS = 1_000_000;
+export const MAX_TEXT_LENGTH = 100;
+
+const PLAN_LABELS = Object.values(SEATING_PLANS)
+  .map((plan) => plan.label)
+  .join(", ");
 
 export interface CreateEventInputData {
   title: string;
@@ -46,7 +51,7 @@ function parseDate(value: unknown, errors: FieldErrors, requireFuture: boolean):
 
 function parseSeatingPlan(value: unknown, errors: FieldErrors): SeatingPlanId | null {
   if (typeof value !== "string" || !SEATING_PLAN_IDS.includes(value as SeatingPlanId)) {
-    errors.seatingPlan = "Seating plan must be one of THEATRE, ARENA, CONCERT_HALL";
+    errors.seatingPlan = `Seating plan must be ${PLAN_LABELS}`;
     return null;
   }
   return value as SeatingPlanId;
@@ -77,12 +82,20 @@ function parseTitle(value: unknown, errors: FieldErrors): string | null {
     errors.title = "Event title is required";
     return null;
   }
+  if (value.trim().length > MAX_TEXT_LENGTH) {
+    errors.title = `Event title must be at most ${MAX_TEXT_LENGTH} characters`;
+    return null;
+  }
   return value.trim();
 }
 
 function parseVenue(value: unknown, errors: FieldErrors): string | null {
   if (typeof value !== "string" || value.trim().length === 0) {
     errors.venue = "Event venue is required";
+    return null;
+  }
+  if (value.trim().length > MAX_TEXT_LENGTH) {
+    errors.venue = `Event venue must be at most ${MAX_TEXT_LENGTH} characters`;
     return null;
   }
   return value.trim();

@@ -19,6 +19,48 @@ export interface EventJson {
   seatsSold: number;
 }
 
+export interface SeatJson {
+  id: string;
+  rowLabel: string;
+  number: number;
+  tierId: string;
+  taken: boolean;
+}
+
+export interface EventSeatsJson {
+  id: string;
+  title: string;
+  venue: string;
+  date: string;
+  seatingPlan: SeatingPlanId;
+  tiers: EventTierJson[];
+  seats: SeatJson[];
+}
+
+export interface BookingSeatJson {
+  id: string;
+  rowLabel: string;
+  number: number;
+  tierName: string;
+}
+
+export interface BookingJson {
+  code: string;
+  name: string;
+  email: string;
+  totalCents: number;
+  event: {
+    title: string;
+    venue: string;
+    date: string;
+  };
+  tiers: {
+    name: string;
+    priceCents: number;
+    seats: { rowLabel: string; number: number }[];
+  }[];
+}
+
 export interface EventFieldErrors {
   [field: string]: string;
 }

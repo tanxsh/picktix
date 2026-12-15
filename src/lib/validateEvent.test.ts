@@ -46,6 +46,27 @@ describe("parseCreateEventInput", () => {
     if (!result.ok) expect(result.errors.title).toBe("Event title is required");
   });
 
+  it("rejects a title over 100 characters", () => {
+    const result = parseCreateEventInput({ ...VALID_CREATE, title: "x".repeat(101) });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.title).toBe("Event title must be at most 100 characters");
+    }
+  });
+
+  it("accepts a title of exactly 100 characters", () => {
+    const result = parseCreateEventInput({ ...VALID_CREATE, title: "x".repeat(100) });
+    expect(result.ok).toBe(true);
+  });
+
+  it("rejects a venue over 100 characters", () => {
+    const result = parseCreateEventInput({ ...VALID_CREATE, venue: "x".repeat(101) });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.venue).toBe("Event venue must be at most 100 characters");
+    }
+  });
+
   it("rejects an empty venue", () => {
     const result = parseCreateEventInput({ ...VALID_CREATE, venue: "" });
     expect(result.ok).toBe(false);
@@ -78,7 +99,7 @@ describe("parseCreateEventInput", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errors.seatingPlan).toBe(
-        "Seating plan must be one of THEATRE, ARENA, CONCERT_HALL",
+        "Seating plan must be Theatre, Arena, Concert hall",
       );
     }
   });
