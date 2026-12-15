@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <section className="hero">
@@ -19,15 +21,24 @@ export default function Home() {
               booking code. Booking and seat selection arrive in an upcoming
               step.
             </p>
+            <p className="mt-4">
+              <span className="pill">Coming soon</span>
+            </p>
           </article>
-          <article className="card">
+          <Link
+            href="/organizer"
+            className="card"
+            aria-label="Open the organizer dashboard"
+          >
             <h2 className="text-xl font-semibold tracking-tight">For organizers</h2>
             <p className="mt-2 text-sm leading-6 text-muted">
               Create an event on a Theatre, Arena, or Concert hall seating plan
-              and set prices per tier. The organizer dashboard arrives in an
-              upcoming step.
+              and set prices per tier.
             </p>
-          </article>
+            <p className="mt-4 font-medium text-accent">
+              Open organizer →
+            </p>
+          </Link>
         </div>
       </div>
     </section>

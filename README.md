@@ -57,6 +57,8 @@ npx tsc --noEmit      # typecheck
 
 - [x] Foundation: app skeleton, Docker setup, Prisma schema, initial migration
 - [x] Seating plan presets, event creation service, seed data
-- [ ] Organizer screens (create events, set tier prices)
+- [x] Organizer screens (create events, set tier prices) and API endpoints
 - [ ] Attendee flow (seat map, dummy checkout, booking code)
-- [ ] API endpoints
+
+> Note: there are no logins — the organizer page at `/organizer` is open to
+> anyone.
