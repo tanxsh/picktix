@@ -24,6 +24,7 @@ RUN apt-get update -y && apt-get install -y --no-install-recommends openssl
 RUN npm ci --omit=dev && DATABASE_URL="postgresql://prisma:prisma@localhost:5432/prisma" npx prisma generate
 COPY --from=builder /app/.next ./.next
 COPY public ./public
+COPY src/lib ./src/lib
 COPY next.config.ts ./
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma migrate deploy && npm run start"]
