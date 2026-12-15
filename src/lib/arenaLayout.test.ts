@@ -5,6 +5,7 @@ import {
   arenaRingCells,
   arenaRingOriginPx,
   arenaRingSize,
+  arenaRowLabelBadge,
   arenaSeatPixelPosition,
   arenaSpreadCell,
   ARENA_CELL_PX,
@@ -137,6 +138,61 @@ describe("arenaSeatPixelPosition", () => {
           p.y < geometry.stage.y + geometry.stage.height;
         expect(overlapsStage).toBe(false);
       }
+    }
+  });
+
+  it("leaves a gutter of at least 16px between consecutive rings", () => {
+    for (let k = 1; k < RINGS; k += 1) {
+      const inner = arenaRingOriginPx(k - 1, RINGS);
+      const outer = arenaRingOriginPx(k, RINGS);
+      const inset = (ARENA_CELL_PX - ARENA_SEAT_PX) / 2;
+      const gapTop = inner.y + inset - (outer.y + inset + ARENA_SEAT_PX);
+      expect(gapTop).toBeGreaterThanOrEqual(16);
+      const gapLeft = inner.x + inset - (outer.x + inset + ARENA_SEAT_PX);
+      expect(gapLeft).toBeGreaterThanOrEqual(16);
+    }
+  });
+});
+
+describe("arenaRowLabelBadge", () => {
+  it("never intersects any seat box or the stage", () => {
+    const geometry = arenaCanvasGeometry(RINGS);
+    for (let k = 0; k < RINGS; k += 1) {
+      const badge = arenaRowLabelBadge(k, RINGS);
+      expect(badge.x).toBeGreaterThanOrEqual(0);
+      expect(badge.y).toBeGreaterThanOrEqual(0);
+      expect(badge.x + badge.width).toBeLessThanOrEqual(geometry.width);
+      expect(badge.y + badge.height).toBeLessThanOrEqual(geometry.height);
+      const overlapsStage =
+        badge.x + badge.width > geometry.stage.x &&
+        badge.x < geometry.stage.x + geometry.stage.width &&
+        badge.y + badge.height > geometry.stage.y &&
+        badge.y < geometry.stage.y + geometry.stage.height;
+      expect(overlapsStage).toBe(false);
+      for (let ring = 0; ring < RINGS; ring += 1) {
+        const count = arenaRingCellCount(ring);
+        for (let i = 0; i < count; i += 1) {
+          const p = arenaSeatPixelPosition(ring, i, count, RINGS);
+          const overlapsSeat =
+            badge.x + badge.width > p.x &&
+            badge.x < p.x + ARENA_SEAT_PX &&
+            badge.y + badge.height > p.y &&
+            badge.y < p.y + ARENA_SEAT_PX;
+          expect(overlapsSeat).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("sits on the vertical centre line above its ring", () => {
+    const geometry = arenaCanvasGeometry(RINGS);
+    for (let k = 0; k < RINGS; k += 1) {
+      const badge = arenaRowLabelBadge(k, RINGS);
+      expect(badge.x + badge.width / 2).toBe(geometry.centreX);
+      const ringTopSeatTop =
+        arenaRingOriginPx(k, RINGS).y + (ARENA_CELL_PX - ARENA_SEAT_PX) / 2;
+      expect(badge.y + badge.height).toBeLessThanOrEqual(ringTopSeatTop);
+      expect(badge.y).toBeLessThan(ringTopSeatTop);
     }
   });
 });

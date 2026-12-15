@@ -1,8 +1,9 @@
-export const ARENA_CELL_PX = 26;
+export const ARENA_CELL_PX = 34;
 export const ARENA_SEAT_PX = 18;
 export const ARENA_PADDING_PX = 20;
 export const ARENA_STAGE_CELLS = { width: 6, height: 2 } as const;
 export const ARENA_RING0_CELLS = { width: 8, height: 4 } as const;
+export const ARENA_STAGE_INSET_PX = 8;
 
 export interface ArenaCell {
   col: number;
@@ -68,11 +69,36 @@ export function arenaCanvasGeometry(totalRings: number): ArenaCanvasGeometry {
     centreX: width / 2,
     centreY: height / 2,
     stage: {
-      x: width / 2 - (ARENA_STAGE_CELLS.width * ARENA_CELL_PX) / 2,
-      y: height / 2 - (ARENA_STAGE_CELLS.height * ARENA_CELL_PX) / 2,
-      width: ARENA_STAGE_CELLS.width * ARENA_CELL_PX,
-      height: ARENA_STAGE_CELLS.height * ARENA_CELL_PX,
+      x: width / 2 - (ARENA_STAGE_CELLS.width * ARENA_CELL_PX) / 2 + ARENA_STAGE_INSET_PX,
+      y: height / 2 - (ARENA_STAGE_CELLS.height * ARENA_CELL_PX) / 2 + ARENA_STAGE_INSET_PX,
+      width: ARENA_STAGE_CELLS.width * ARENA_CELL_PX - 2 * ARENA_STAGE_INSET_PX,
+      height: ARENA_STAGE_CELLS.height * ARENA_CELL_PX - 2 * ARENA_STAGE_INSET_PX,
     },
+  };
+}
+
+export interface ArenaLabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function arenaRowLabelBadge(
+  ringIndex: number,
+  totalRings: number,
+): ArenaLabelBox {
+  const geometry = arenaCanvasGeometry(totalRings);
+  const { height } = arenaRingSize(ringIndex);
+  const ringTopSeatTop =
+    geometry.centreY - (height * ARENA_CELL_PX) / 2 + (ARENA_CELL_PX - ARENA_SEAT_PX) / 2;
+  const width = 20;
+  const badgeHeight = 14;
+  return {
+    x: geometry.centreX - width / 2,
+    y: ringTopSeatTop - 1 - badgeHeight,
+    width,
+    height: badgeHeight,
   };
 }
 
