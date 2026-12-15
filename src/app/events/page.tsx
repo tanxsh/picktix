@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatCents, formatEventDate } from "@/lib/format";
+import EventDate from "@/components/EventDate";
+import { formatCents } from "@/lib/format";
 import type { EventJson } from "@/lib/eventApi";
 import { SEATING_PLANS } from "@/lib/seatingPlans";
 
@@ -52,7 +53,7 @@ export default function EventsPage() {
             <Link key={event.id} href={`/events/${event.id}`} className="card" aria-label={`Pick seats for ${event.title}`}>
               <h2 className="text-xl font-semibold tracking-tight">{event.title}</h2>
               <p className="mt-1 text-sm text-muted">
-                {formatEventDate(event.date)} · {event.venue}
+                <EventDate iso={event.date} /> · {event.venue}
               </p>
               <p className="mt-3 text-sm">
                 <span className="pill">{SEATING_PLANS[event.seatingPlan].label}</span>

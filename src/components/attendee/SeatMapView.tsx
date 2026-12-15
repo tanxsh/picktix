@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { formatCents, formatEventDate } from "@/lib/format";
+import { formatCents } from "@/lib/format";
 import type { EventSeatsJson, SeatJson } from "@/lib/eventApi";
 import { SEATING_PLANS } from "@/lib/seatingPlans";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/validateBooking";
 import { reconcileSelection } from "@/lib/seatSelection";
+import EventDate from "@/components/EventDate";
 import SeatMapGrid, { seatText } from "./SeatMapGrid";
 
 export class EventNotFoundError extends Error {}
@@ -240,7 +241,7 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">{data.title}</h1>
           <p className="mt-1 text-sm text-muted">
-            {formatEventDate(data.date)} · {data.venue} · {plan.label}
+            <EventDate iso={data.date} /> · {data.venue} · {plan.label}
           </p>
         </div>
         <Link href="/events" className="btn-secondary">

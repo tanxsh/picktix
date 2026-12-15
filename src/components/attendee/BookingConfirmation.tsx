@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/organizer/ConfirmDialog";
-import { formatCents, formatEventDate } from "@/lib/format";
+import EventDate from "@/components/EventDate";
+import { formatCents } from "@/lib/format";
 import type { BookingJson } from "@/lib/eventApi";
 
 export default function BookingConfirmation({
@@ -127,7 +128,7 @@ export default function BookingConfirmation({
       <div className="card mt-4">
         <h2 className="text-lg font-semibold tracking-tight">{booking.event.title}</h2>
         <p className="mt-1 text-sm text-muted">
-          {formatEventDate(booking.event.date)} · {booking.event.venue}
+          <EventDate iso={booking.event.date} /> · {booking.event.venue}
         </p>
         <p className="mt-1 text-sm text-muted">
           Booked by {booking.name} · {booking.email}

@@ -4,8 +4,11 @@ export function formatCents(cents: number): string {
   );
 }
 
-export function formatEventDate(date: Date | string): string {
-  const value = typeof date === "string" ? new Date(date) : date;
+export function formatEventDateTime(iso: string, timeZone?: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
   return new Intl.DateTimeFormat("en-US", {
     weekday: "short",
     month: "short",
@@ -13,7 +16,9 @@ export function formatEventDate(date: Date | string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
-  }).format(value);
+    timeZone,
+    ...(timeZone === undefined ? {} : { timeZoneName: "short" }),
+  }).format(date);
 }
 
 export function toDateTimeLocalValue(date: Date): string {

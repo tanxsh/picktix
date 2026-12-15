@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import SeatMapGrid, { seatText } from "./SeatMapGrid";
 import { fetchSeatsJson, EventNotFoundError } from "./SeatMapView";
-import { formatCents, formatEventDate } from "@/lib/format";
+import EventDate from "@/components/EventDate";
+import { formatCents } from "@/lib/format";
 import type { BookingJson, EventSeatsJson, SeatJson } from "@/lib/eventApi";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/validateBooking";
 import { reconcileSelection } from "@/lib/seatSelection";
@@ -184,7 +185,7 @@ export default function ChangeSeatsView({ code }: { code: string }) {
           <h1 className="text-3xl font-bold tracking-tight">Change seats</h1>
           <p className="mt-1 text-sm text-muted">
             Booking {booking.code} · {booking.event.title} ·{" "}
-            {formatEventDate(booking.event.date)}
+            <EventDate iso={booking.event.date} />
           </p>
           <p className="mt-1 text-sm text-muted">
             Your current seats: <span className="font-mono">{oldSeatLabels}</span> — click a

@@ -1,6 +1,7 @@
 import Link from "next/link";
+import EventDate from "@/components/EventDate";
 import { listUpcomingEvents } from "@/lib/eventStore";
-import { formatCents, formatEventDate } from "@/lib/format";
+import { formatCents } from "@/lib/format";
 import { SEATING_PLANS } from "@/lib/seatingPlans";
 
 export default async function ComingUp() {
@@ -32,7 +33,9 @@ export default async function ComingUp() {
             aria-label={`Pick seats for ${event.title}`}
           >
             <h3 className="text-base font-semibold tracking-tight">{event.title}</h3>
-            <p className="mt-1 text-sm text-muted">{formatEventDate(event.date)}</p>
+            <p className="mt-1 text-sm text-muted">
+              <EventDate iso={event.date.toISOString()} />
+            </p>
             <p className="text-sm text-muted">{event.venue}</p>
             <p className="mt-3 text-sm">
               <span className="pill">{SEATING_PLANS[event.seatingPlan].label}</span>
