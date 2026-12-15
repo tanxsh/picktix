@@ -146,28 +146,7 @@ never book the same seat, and a failed booking changes nothing.
 
 ## System architecture
 
-```mermaid
-flowchart LR
-    subgraph Browser
-        UI["React UI<br/>Next.js pages and client components"]
-    end
-    subgraph App["app container (Next.js, port 3000)"]
-        API["API route handlers<br/>src/app/api"]
-        REQ["Request handlers<br/>status codes and logging"]
-        VAL["Validators<br/>input checks"]
-        STORE["Stores and services<br/>Prisma queries and transactions"]
-        PRISMA["Prisma Client"]
-    end
-    subgraph DB["db container (PostgreSQL 17)"]
-        PG[("picktix database")]
-    end
-    VOL[("db_data Docker volume")]
-
-    UI -- "fetch JSON" --> API
-    API --> REQ --> VAL
-    REQ --> STORE --> PRISMA -- "SQL" --> PG
-    PG --- VOL
-```
+![PickTix system architecture](docs/architecture-diagram.png)
 
 A request flows like this: the browser calls an API route, the thin route
 passes it to a request handler, the validator rejects bad input with a 400, the
@@ -181,43 +160,7 @@ Pages (`src/app`): home, `/events`, `/events/[id]` (seat map and checkout),
 
 ## Data model (ER diagram)
 
-```mermaid
-erDiagram
-    Event ||--o{ SeatTier : "has"
-    SeatTier ||--o{ Seat : "contains"
-    Booking |o--o{ Seat : "reserves"
-
-    Event {
-        uuid id PK
-        string title
-        string venue
-        datetime date
-        enum seatingPlan "THEATRE, ARENA, CONCERT_HALL"
-        datetime createdAt
-    }
-    SeatTier {
-        uuid id PK
-        string name "VIP, Premium, Standard"
-        int priceCents
-        uuid eventId FK
-    }
-    Seat {
-        uuid id PK
-        string rowLabel
-        int number
-        uuid tierId FK
-        uuid bookingId FK "null while available"
-    }
-    Booking {
-        uuid id PK
-        string code UK "PT-XXXXXXXX"
-        string name
-        string email
-        int totalCents
-        string paymentRef
-        datetime createdAt
-    }
-```
+![PickTix ER diagram](docs/er-diagram.png)
 
 - An event has three tiers (unique per event by name), and each tier owns its seats.
 - A seat is available while `bookingId` is empty. Cancelling a booking clears it; deleting an event cascades to its tiers and seats.
