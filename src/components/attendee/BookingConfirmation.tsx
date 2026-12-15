@@ -7,7 +7,13 @@ import ConfirmDialog from "@/components/organizer/ConfirmDialog";
 import { formatCents, formatEventDate } from "@/lib/format";
 import type { BookingJson } from "@/lib/eventApi";
 
-export default function BookingConfirmation({ code }: { code: string }) {
+export default function BookingConfirmation({
+  code,
+  showConfirmed,
+}: {
+  code: string;
+  showConfirmed: boolean;
+}) {
   const router = useRouter();
   const [booking, setBooking] = useState<BookingJson | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -103,7 +109,9 @@ export default function BookingConfirmation({ code }: { code: string }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-12">
-      <p className="banner-success">Booking confirmed — this was a demo payment, no real charge.</p>
+      {showConfirmed ? (
+        <p className="banner-success">Booking confirmed — this was a demo payment, no real charge.</p>
+      ) : null}
 
       <div className="card mt-6 text-center">
         <p className="text-sm font-medium text-muted">Booking code</p>

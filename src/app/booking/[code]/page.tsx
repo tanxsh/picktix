@@ -7,6 +7,7 @@ export const metadata = {
 
 export default function BookingPage({
   params,
+  searchParams,
 }: PageProps<"/booking/[code]">) {
   return (
     <Suspense
@@ -14,12 +15,18 @@ export default function BookingPage({
         <div className="mx-auto w-full max-w-2xl px-6 py-12 text-sm text-muted">Loading…</div>
       }
     >
-      <BookingLoader params={params} />
+      <BookingLoader params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function BookingLoader({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <BookingConfirmation code={code} />;
+async function BookingLoader({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const [{ code }, query] = await Promise.all([params, searchParams]);
+  return <BookingConfirmation code={code} showConfirmed={query.new === "1"} />;
 }

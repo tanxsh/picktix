@@ -37,11 +37,12 @@ export default function ChangeSeatsView({ code }: { code: string }) {
         const currentSeatIds = bookingData.tiers.flatMap((tier) =>
           tier.seats.filter((seat) => seat.inBooking).map((seat) => seat.id),
         );
+        const ownIds = new Set(currentSeatIds);
         const seats = await fetchSeatsJson(bookingData.event.id);
         if (cancelled) return;
         setBooking(bookingData);
         setMapData(seats);
-        setSelected(reconcileSelection(currentSeatIds, seats.seats));
+        setSelected(reconcileSelection(currentSeatIds, seats.seats, ownIds));
         setLoadError(null);
       } catch (cause) {
         if (cancelled) return;
@@ -110,7 +111,10 @@ export default function ChangeSeatsView({ code }: { code: string }) {
         try {
           const fresh = await fetchSeatsJson(booking.event.id);
           setMapData(fresh);
-          setSelected((current) => reconcileSelection(current, fresh.seats));
+          const ownIds = new Set(
+            booking.tiers.flatMap((tier) => tier.seats.map((seat) => seat.id)),
+          );
+          setSelected((current) => reconcileSelection(current, fresh.seats, ownIds));
         } catch {
           setLoadError("Could not refresh the seat map. Please reload the page.");
           return;

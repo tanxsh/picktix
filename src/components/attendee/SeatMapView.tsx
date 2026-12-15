@@ -100,7 +100,7 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
       });
       if (response.status === 201) {
         const booking = (await response.json()) as { code: string };
-        router.push(`/booking/${booking.code}`);
+        router.push(`/booking/${booking.code}?new=1`);
         return;
       }
       if (response.status === 409) {
