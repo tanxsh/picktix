@@ -22,6 +22,10 @@ function bookingCode(): string {
   return `PT-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
+export function normalizeBookingCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
 function paymentRef(): string {
   return `pay_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
 }
@@ -183,7 +187,7 @@ export async function createBooking(
 
 export async function getBookingByCode(code: string): Promise<BookingJson | null> {
   const booking = await prisma.booking.findUnique({
-    where: { code },
+    where: { code: normalizeBookingCode(code) },
     include: {
       seats: {
         include: {

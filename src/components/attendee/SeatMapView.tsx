@@ -7,6 +7,7 @@ import { formatCents, formatEventDate } from "@/lib/format";
 import type { EventSeatsJson, SeatJson } from "@/lib/eventApi";
 import { SEATING_PLANS } from "@/lib/seatingPlans";
 import { MAX_SEATS_PER_BOOKING } from "@/lib/validateBooking";
+import { reconcileSelection } from "@/lib/seatSelection";
 
 const TIER_COLOURS: Record<string, string> = {
   VIP: "bg-amber-400 hover:bg-amber-500",
@@ -32,6 +33,19 @@ function seatText(rowLabel: string, number: number): string {
   return `${rowLabel}${number}`;
 }
 
+async function fetchSeatsJson(eventId: string): Promise<EventSeatsJson> {
+  const response = await fetch(`/api/events/${eventId}/seats`, { cache: "no-store" });
+  if (response.status === 404) {
+    throw new EventNotFoundError();
+  }
+  if (!response.ok) {
+    throw new Error(`Request failed with ${response.status}`);
+  }
+  return (await response.json()) as EventSeatsJson;
+}
+
+class EventNotFoundError extends Error {}
+
 export default function SeatMapView({ eventId }: { eventId: string }) {
   const router = useRouter();
   const [data, setData] = useState<EventSeatsJson | null>(null);
@@ -48,21 +62,18 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
     let cancelled = false;
     const load = async () => {
       try {
-        const response = await fetch(`/api/events/${eventId}/seats`, { cache: "no-store" });
-        if (response.status === 404) {
-          if (!cancelled) setLoadError("Event not found.");
-          return;
-        }
-        if (!response.ok) throw new Error(`Request failed with ${response.status}`);
-        const seats = (await response.json()) as EventSeatsJson;
+        const seats = await fetchSeatsJson(eventId);
         if (cancelled) return;
         setData(seats);
         setLoadError(null);
-        setSelected((current) =>
-          current.filter((id) => seats.seats.some((seat) => seat.id === id && !seat.taken)),
+        setSelected((current) => reconcileSelection(current, seats.seats));
+      } catch (cause) {
+        if (cancelled) return;
+        setLoadError(
+          cause instanceof EventNotFoundError
+            ? "Event not found."
+            : "Could not load the seat map. Is the server running?",
         );
-      } catch {
-        if (!cancelled) setLoadError("Could not load the seat map. Is the server running?");
       }
     };
     void load();
@@ -135,8 +146,17 @@ export default function SeatMapView({ eventId }: { eventId: string }) {
         const conflict = (await response.json()) as { takenSeatIds?: string[] };
         const takenIds = new Set(conflict.takenSeatIds ?? []);
         setSelected((current) => current.filter((id) => !takenIds.has(id)));
+        try {
+          const fresh = await fetchSeatsJson(data.id);
+          setData(fresh);
+          setSelected((current) => reconcileSelection(current, fresh.seats));
+        } catch {
+          setLoadError("Could not refresh the seat map. Please reload the page.");
+          setStep("map");
+          return;
+        }
         setSubmitError(
-          "Some seats were just taken. They were removed from your selection — the map is up to date, please pick again.",
+          "Some seats were just taken. They now show as taken on the map and were removed from your selection — please pick again.",
         );
         setStep("map");
         return;

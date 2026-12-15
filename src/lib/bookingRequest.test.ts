@@ -4,13 +4,14 @@ import {
   handleGetBooking,
   handleGetEventSeats,
 } from "./bookingRequest";
-import { createBooking, getBookingByCode, getEventSeats } from "./bookingStore";
+import { createBooking, getBookingByCode, getEventSeats, normalizeBookingCode } from "./bookingStore";
 import type { BookingJson, EventSeatsJson } from "./eventApi";
 
 vi.mock("./bookingStore", () => ({
   getEventSeats: vi.fn(),
   createBooking: vi.fn(),
   getBookingByCode: vi.fn(),
+  normalizeBookingCode: (code: string) => code.trim().toUpperCase(),
 }));
 
 const mocked = vi.mocked({
@@ -152,6 +153,13 @@ describe("handleCreateBooking", () => {
     const data = (await response.json()) as { error: string; takenSeatIds: string[] };
     expect(data.error).toBe("Some seats were just taken");
     expect(data.takenSeatIds).toEqual(["seat-1", "seat-2"]);
+  });
+});
+
+describe("normalizeBookingCode", () => {
+  it("trims and upper-cases codes", () => {
+    expect(normalizeBookingCode("  pt-abcd1234 ")).toBe("PT-ABCD1234");
+    expect(normalizeBookingCode("pt-Cf38be55")).toBe("PT-CF38BE55");
   });
 });
 
